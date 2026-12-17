@@ -42,18 +42,20 @@ Feature requests are welcome! Create an issue using the **Feature Request** temp
 
 ### Branch Naming
 
-All feature/fix branches must follow the pattern:
+All branches must follow the pattern:
 
 ```
-phase-<n>/<topic>
+<type>/<issue>-<slug>
 ```
+
+Allowed types: `feat fix chore docs test refactor perf ci build style security sync` (`sync/*` is used by the back-merge automation).
 
 Examples:
-- `phase-15/community-standards`
-- `phase-6/upgrade-php-8.3`
-- `phase-8/add-user-authentication`
+- `feat/12-add-migration-runner`
+- `fix/15-handle-empty-schema`
+- `ci/18-pin-actions`
 
-Branches are cut from `test` (the integration branch).
+Branches are cut from `test` (the integration branch). Promotion flow: `<type>/<issue>-<slug>` → `test` → `preview` → `main`.
 
 ### Commit Convention
 
@@ -75,13 +77,7 @@ Use `!` or `BREAKING CHANGE:` for breaking changes.
 
 ### Verification Requirements
 
-**Before opening a PR, you must run locally and pass:**
-
-```bash
-make verify
-```
-
-This runs: Docker build, lint, static analysis, and tests. **Never use `--no-verify`**.
+**Before opening a PR**, run the build, lint, static analysis and tests that apply to your change inside Docker. The PR must pass the `CI` and `security` workflows. **Never use `--no-verify`**.
 
 ### PR Checklist
 
@@ -107,7 +103,6 @@ feat(auth): add JWT token refresh endpoint
 ### Prerequisites
 
 - Docker 24+ and Docker Compose v2+
-- GNU Make 3.81+ (`winget install GnuWin32.Make` on Windows)
 - Git
 
 ### Workflow
@@ -120,45 +115,29 @@ cd database-migration-tool
 # 2. Create feature branch from 'test'
 git fetch origin
 git checkout test
-git checkout -b phase-<n>/<topic>
+git checkout -b <type>/<issue>-<slug>
 
-# 3. Start development environment
-make up
+# 3. Write code, then build, lint and test it inside Docker
 
-# 4. Write code inside the container
-make shell  # or use your IDE with Dev Containers
-
-# 5. Verify before commit
-make verify
-
-# 6. Commit (Conventional Commits)
+# 4. Commit (Conventional Commits)
 git add .
 git commit -m "feat(scope): description"
 
-# 7. Push and open PR to 'test'
-git push origin phase-<n>/<topic>
+# 5. Push and open PR to 'test'
+git push origin <type>/<issue>-<slug>
 # Open PR via GitHub UI or: gh pr create --base test
-```
-
-### Code is Written Only in Worktrees
-
-When working via the orchestration system, code is written only inside:
-```
-projects/worktrees/database-migration-tool/
 ```
 
 ## Code Style & Standards
 
-- **Language-specific**: Follow the toolchain for your stack (see `docs/DEVELOPMENT.md`)
-- **Linting**: `make lint` must pass
-- **Static Analysis**: `make analyze` must pass
-- **Tests**: `make test` must pass with coverage threshold
+- **Language-specific**: Follow the toolchain for your stack
+- **Linting, static analysis and tests**: must pass in Docker and in CI; never lower thresholds to pass
 - **No Dead Code**: Remove unused code after each upgrade
 
 ## Review Process
 
-1. **One PR per phase per repo** — each phase produces one PR
-2. **Maintainers merge after CI is green** on both GitHub and GitLab
+1. **One issue per change** — every PR links its issue with `Closes #<issue>`
+2. **Maintainers merge after CI is green** on GitHub; GitLab is a mirror
 3. **Required checks**: build, lint, test, security scan, dependency audit
 4. **Branch protection**: No direct pushes to `test`, `preview`, `main`
 5. **Conflict resolution**: If `test` has conflicts, create new branch off `test`, resolve, new PR to `test`
